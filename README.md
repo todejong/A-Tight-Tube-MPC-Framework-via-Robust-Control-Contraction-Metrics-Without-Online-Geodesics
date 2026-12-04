@@ -12,7 +12,42 @@ optimized along an energy-admissible curve, and every curve the scheme needs com
 comparisons with a straight line. That leaves the MPC problem as the only optimization solved online, while
 recursive feasibility, constraint satisfaction and input-to-state stability of the true system still hold.
 
-## What is included
+## Repository structure
+
+```
+./
+├── pendulum_tube_mpc_comparison/   pendulum example (Section VII-B)
+├── robot_tube_mpc_comparison/      omnidirectional robot example (Section VII-C)
+├── sNMPC-main/                     download separately, see Setup
+└── robust_ccm_tube-master/         download separately, see Setup
+```
+
+## Setup
+
+1. Install:
+   - MATLAB with the Symbolic Math Toolbox and the Optimization Toolbox
+   - [CasADi](https://web.casadi.org/) (includes IPOPT for the MPC problems)
+   - [YALMIP](https://yalmip.github.io/) and [MOSEK](https://www.mosek.com/) (academic licenses are free)
+   - [MPT3](https://www.mpt3.org/) (needed by the sNMPC toolbox)
+   - an IPOPT interface that YALMIP can call, used by the terminal-set scripts (CasADi's IPOPT cannot be
+     used by YALMIP)
+2. Download these two repositories with Code → Download ZIP, and unzip them in the root of this
+   repository. Keep the default folder names:
+   - [sNMPC](https://github.com/mlazar04/sNMPC) → `sNMPC-main/`
+   - [robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube) → `robust_ccm_tube-master/`
+3. Run every script from inside its example folder. The scripts add all required folders to the MATLAB
+   path themselves. Restart MATLAB, or run `restoredefaultpath` and add CasADi, YALMIP, MOSEK and MPT3
+   again, when you switch between the two examples.
+
+Precomputed models, metrics, terminal ingredients and results are included. You can therefore run the
+closed-loop scripts and `make_tables.m` directly, without repeating the offline design.
+
+## Pendulum (Section VII-B)
+
+A full rotation of a torque-actuated pendulum from hanging down to upright. The prediction model replaces
+sin θ with a fifth-order odd polynomial, and the resulting model mismatch is handled as a bounded
+disturbance. The metric is state-dependent, so this example shows the computational benefit of the
+geodesic-free implementation.
 
 | Scheme | Description | Script |
 |---|---|---|
@@ -21,73 +56,89 @@ recursive feasibility, constraint satisfaction and input-to-state stability of t
 | **T3** | Discrete-time counterpart of the homothetic tube MPC of Sasfi et al. (2023), with geodesic feedback | `T3_safi.m` |
 | **NMPC** | Nominal NMPC, same model, cost and horizon, without tube or tightening | `nmpc_example.m` |
 
-Offline design:
-- `solve_contraction_inequality.m`: tightening-aware RCCM synthesis (Problem 3) using SOS, with
-  W(θ) and Y(θ) polynomial in the angle
-- `terminal_set_computation.m`, `terminal_set_computation_NMPC.m`: terminal costs, sets and control laws
-  computed with the [sNMPC toolbox](https://github.com/mlazar04/sNMPC), for the tightened and the original
-  constraints respectively
-
-Analysis:
-- `sweep_N_w.m`: sweeps the number of Clenshaw–Curtis quadrature nodes and records computation times and
-  approximation errors
-- `make_tables.m`: prints the table rows reported in the paper
-
-## Examples
-
-### Pendulum (Section VII-B), folder `pendulum/`
-A full rotation of a torque-actuated pendulum from hanging down to upright. The prediction model
-replaces sin θ with a fifth-order odd polynomial, and the resulting model mismatch is handled as a bounded
-disturbance. The metric is state-dependent, so this example shows the computational benefit of the
-geodesic-free implementation.
-
-### Omnidirectional robot (Section VII-C), folder `robot/`
-Obstacle avoidance with a bilinear Koopman model learned using SafEDMD and compared against
-Higuchi & Sato (2026). *(Code to be added.)*
-
-## Requirements
-
-- MATLAB, including the Optimization Toolbox (`fmincon` computes the geodesic in T3)
-- [CasADi](https://web.casadi.org/) with IPOPT
-- [YALMIP](https://yalmip.github.io/) and [MOSEK](https://www.mosek.com/) (academic licenses are free)
-- [MPT3](https://www.mpt3.org/) (needed by the sNMPC toolbox)
-- [sNMPC toolbox](https://github.com/mlazar04/sNMPC): place it in `sNMPC_Toolbox/`
-- Geodesic routines (`clencurt`, `compute_cheby`, `RiemannEnergy`, `energyGradient`) from
-  [robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube) by Zhao et al.: place them in
-  `geodesic_files/`
-
-## How to run (pendulum)
-
-Run the scripts from inside the `pendulum/` folder, in this order:
+Run order, from inside `pendulum_tube_mpc_comparison/`:
 
 ```matlab
-solve_contraction_inequality      % RCCM synthesis        -> learned_rccm/rccm.mat
-terminal_set_computation          % terminal ingredients for T1, T2
+solve_contraction_inequality      % RCCM synthesis (Problem 3, SOS)   -> learned_rccm/
+terminal_set_computation          % terminal ingredients for T1, T2   -> terminal_ingredients/
 terminal_set_computation_NMPC     % terminal ingredients for the NMPC
 rigid_tube_example                % T1
 homothetic_tube_example           % T2
 T3_safi                           % T3
 nmpc_example                      % NMPC
-sweep_N_w                         % optional: quadrature sweep
-make_tables                       % prints the table rows
+make_tables                       % prints the table rows of the paper
 ```
 
-Precomputed metrics, terminal ingredients and results are included in `learned_rccm/`,
-`terminal_ingredients/` and `plot_data/`. Because of these files, you can run the closed-loop scripts or
-`make_tables.m` without first repeating the offline design.
-
-### Folder structure
-
 ```
-pendulum/
+pendulum_tube_mpc_comparison/
 ├── shared/                 curve, energy and feedback routines used by all schemes
-├── rccm_method/            routines specific to T1, T2 (energy rules, tail of the curve)
-├── hs_method/              geodesic computation for T3
+├── rccm_method/            routines of Algorithm 2 (T1, T2): energy rules, tail of the curve
+├── hs_method/              geodesic computation (T3)
 ├── learned_rccm/           synthesized metric and feedback
 ├── terminal_ingredients/   terminal costs, sets and control laws
 ├── plot_data/              saved closed-loop results and computation times
-└── figures/                figures in the paper
+└── figures/                figures of the paper
 ```
+
+## Omnidirectional robot (Section VII-C)
+
+Obstacle avoidance with a bilinear Koopman model learned with SafEDMD, compared against Higuchi & Sato
+(2026). The metric is constant, so all curves of Algorithm 2 are straight lines.
+
+| Scheme | Description | Script |
+|---|---|---|
+| **T1** | Rigid tube MPC (Problem 1, Algorithm 2) | `rigid_tube_example.m` |
+| **T2** | Homothetic tube MPC (Problem 2, Algorithm 2) | `homothetic_tube_example.m` |
+| **T3** | Higuchi & Sato as published (their metric, feedback and constants), labelled T4 in the code | `tube_MPC_hs_published.m` |
+| **NMPC** | Nominal NMPC, same model, cost and horizon, without tube or tightening | `nmpc_example.m` |
+
+Run order, from inside `robot_tube_mpc_comparison/`:
+
+```matlab
+learn_model                       % SafEDMD model and disturbance bound  -> learned_model/
+solve_contraction_inequality      % RCCM synthesis (Problem 3, SOS)      -> learned_rccm/
+terminal_set_computation          % terminal ingredients for T1, T2      -> terminal_ingredients/
+terminal_set_computation_NMPC     % terminal ingredients for the NMPC
+rigid_tube_example                % T1
+homothetic_tube_example           % T2
+tube_MPC_hs_published             % Higuchi & Sato
+nmpc_example                      % NMPC
+make_tables                       % prints the table rows of the paper
+```
+
+```
+robot_tube_mpc_comparison/
+├── shared/                 model, feedback and plotting routines used by all schemes
+├── hs_method/              metric and constants of Higuchi & Sato
+├── learned_model/          learned Koopman model
+├── learned_rccm/           synthesized metric and feedback
+├── terminal_ingredients/   terminal costs, sets and control laws
+├── plot_data/              saved closed-loop results and computation times
+└── figures/                figures of the paper
+```
+
+## Third-party code
+
+The following files are used unchanged, directly from the downloaded repositories:
+
+| Repository | File | Used for |
+|---|---|---|
+| sNMPC | `sNMPC_Toolbox/get_ABHessian.m`, `solve_LMIs.m`, `solve_nlp_bisection.m` | terminal ingredients (both examples) |
+| robust_ccm_tube | `utilities/clencurt.m` | quadrature nodes and weights (both examples) |
+| robust_ccm_tube | `utilities/compute_cheby.m` | Chebyshev basis (pendulum) |
+| robust_ccm_tube | `rccm/control_law_online/RiemannEnergy.m`, `energyGradient.m` | reference values for the startup checks (pendulum) |
+
+Our own code that is based on robust_ccm_tube:
+- `shared/curve_energy.m` and `hs_method/geodesic_energy.m` (pendulum) are vectorized versions of
+  `RiemannEnergy.m` and `energyGradient.m`.
+- `hs_method/geodesic_setup.m` and `geodesic_feedback.m` (pendulum) follow
+  `set_opt_prob_for_geodesic_computation.m` and `ccm_law.m`.
+
+At startup, the scripts check that these versions give the same values as the originals.
+
+In the robot example, sNMPC computes the terminal control law, the terminal cost and the shape of the
+terminal set. The level of the terminal set is then enlarged as far as the constraints, the obstacles and
+the decrease condition allow; the decrease condition is checked on a grid.
 
 ## Citation
 
@@ -120,7 +171,7 @@ The terminal ingredients are computed with the sNMPC toolbox. Please also cite i
 
 ## Acknowledgements
 
-The geodesic computation used in T3 is based on the code of P. Zhao et al.,
+The quadrature, the Chebyshev basis and the geodesic computation use the code of P. Zhao et al.,
 "Tube-certified trajectory tracking for nonlinear systems with robust control contraction metrics,"
 *IEEE Robotics and Automation Letters*, 7(2):5528–5535, 2022
 ([robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube)). This work was supported by the Control
