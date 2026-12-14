@@ -93,13 +93,14 @@ Computation times depend on the computer and its load. The times in the paper we
 If you use this code, please cite:
 
 ```bibtex
-@misc{deJong2026tight,
-  author        = {de Jong, Thomas O. and Lazar, Mircea},
-  title         = {A Tight Tube {MPC} Framework via Robust Control Contraction Metrics Without Online Geodesics},
-  year          = {2026},
-  eprint        = {2612.14738},
-  archivePrefix = {arXiv},
-  url           = {https://arxiv.org/abs/2612.14738}
+@misc{dejong2026tighttubempcframework,
+      title={A Tight Tube MPC Framework via Robust Control Contraction Metrics Without Online Geodesics},
+      author={Thomas O. de Jong and Mircea Lazar},
+      year={2026},
+      eprint={2612.14738},
+      archivePrefix={arXiv},
+      primaryClass={math.OC},
+      url={https://arxiv.org/abs/2612.14738},
 }
 ```
 
