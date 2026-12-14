@@ -2,7 +2,7 @@
 
 MATLAB code for the paper
 
-> T. O. de Jong and M. Lazar, *A Tight Tube MPC Framework via Robust Control Contraction Metrics Without Online Geodesics*, 2026.
+> T. O. de Jong and M. Lazar, *A Tight Tube MPC Framework via Robust Control Contraction Metrics Without Online Geodesics*, arXiv:2612.14738, 2026. [[arXiv]](https://arxiv.org/abs/2612.14738)
 
 The code reproduces both numerical examples of Section VII: the pendulum (Table III, Fig. 3) and the omnidirectional robot with obstacles (Table IV, Fig. 4). Equation, problem and algorithm numbers in the code comments refer to the paper.
 
@@ -38,7 +38,7 @@ Tube MPC based on robust control contraction metrics (RCCMs) normally evaluates 
 │   ├── hs_method/                        geodesic computation for T3 (pseudospectral method of [28])
 │   ├── learned_rccm/, terminal_ingredients/, plot_data/, figures/
 ├── robot_tube_mpc_comparison/        Section VII-C, Table IV, Fig. 4
-│   ├── learn_model.m                     SafEDMD bilinear Koopman model of [32]   -> learned_model/
+│   ├── learn_model.m                     SafEDMD [48] bilinear Koopman model, as in [32] -> learned_model/
 │   ├── solve_contraction_inequality.m    RCCM synthesis, Problem 3 (constant W)   -> learned_rccm/rccm.mat
 │   ├── terminal_set_computation*.m       terminal ingredients (tightened / original constraints)
 │   ├── T1_rigid_tube_example.m           T1: rigid tube
@@ -57,7 +57,7 @@ All offline results (`learned_model/`, `learned_rccm/`, `terminal_ingredients/`)
 
 - MATLAB, with the Symbolic Math Toolbox and the Optimization Toolbox (`fmincon`, for the geodesics of T3 in the pendulum example).
 - [CasADi](https://web.casadi.org/) with IPOPT, for all MPC problems. `import casadi.*` must work, so the folder that contains `+casadi` must be on the MATLAB path.
-- The code of Zhao et al. [25], [robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube), placed **next to** the two example folders as `robust_ccm_tube-master/`. It provides `clencurt` and `compute_cheby`, and is used for a startup check against `RiemannEnergy`.
+- The code of [25], [robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube), placed **next to** the two example folders as `robust_ccm_tube-master/`. It provides `clencurt` and `compute_cheby`, and is used for a startup check against `RiemannEnergy`.
 - Only for the offline design (`solve_contraction_inequality.m`, `terminal_set_computation*.m`): [YALMIP](https://yalmip.github.io/) with MOSEK, MPT3, and the [sNMPC toolbox](https://github.com/mlazar04/sNMPC) [47]. Download sNMPC as a zip and place the unzipped folder `sNMPC-main/` **next to** the two example folders. The scripts add `../sNMPC-main/sNMPC_Toolbox` to the path.
 
 The expected folder layout is:
@@ -78,7 +78,7 @@ Run all scripts from inside their own folder.
 
 1. *(optional, offline)* `solve_contraction_inequality.m`, then `terminal_set_computation.m` and `terminal_set_computation_NMPC.m`.
 2. `T1_rigid_tube_example.m`, `T2_homothetic_tube_example.m`, `T3_safi.m`, `T4_nmpc_example.m`. Each script saves its result to `plot_data/` and its figures to `figures/` (Fig. 3).
-3. `make_tables.m` prints Table III. This includes the quadrature and interpolation errors (48).
+3. `make_tables.m` prints Table III, including the quadrature errors (48).
 
 **Omnidirectional robot (Section VII-C):**
 
@@ -88,49 +88,31 @@ Run all scripts from inside their own folder.
 
 Computation times depend on the computer and its load. The times in the paper were measured in MATLAB on a single machine.
 
-## Where to find the paper in the code
-
-| Paper | Code |
-|---|---|
-| Problem 1 (22), rigid tube | `T1_rigid_tube_example.m` |
-| Problem 2 (35), homothetic tube; (36) at k = 0 | `T2_homothetic_tube_example.m` |
-| Problem 3 (38), tightening-aware RCCM synthesis; Remark 1 constants | `solve_contraction_inequality.m` |
-| Remark 2, initialization at k = 0 | `T1_*.m`, `T2_*.m` (k = 0 branch) |
-| Algorithm 2, online geodesic-free tube MPC | closed loop in `T1_*.m`, `T2_*.m` |
-| Disturbance reconstruction (42) | `T1_*.m`, `T2_*.m` |
-| Propagated curve (16) at the nodes (53), (54); Hermite interpolation (55) | `shared/curve_propagate.m` |
-| Initialization rule (43), feedback rule (44) | `rccm_method/energy_rule.m` |
-| Tail (25) | `rccm_method/curve_tail.m` |
-| Input curve (26b) and applied input (26c), evaluated by (56) | `shared/feedback_input.m`, `shared/input_curve.m` |
-| Chebyshev curves (51), energy quadrature (52) | `shared/cheb_basis.m`, `shared/curve_energy.m`, `shared/setup_curves.m` |
-| Straight line (40) | `shared/curve_line.m`; robot: `shared/feedback_line.m` |
-| Errors e_init, e_E, e_ip, e_u (48) | `T1_*.m`, `T2_*.m`, `rccm_method/propagated_energy_ref.m`, `make_tables.m` |
-
-References in square brackets in the code use the numbering of the paper's reference list. For example, [25] is Zhao et al., [26] is Sasfi et al., [28] is Leung and Manchester, [32] is Higuchi and Sato, [47] is the sNMPC toolbox and [48] is SafEDMD.
-
-## Main results
-
-| | T1 rigid | T2 homothetic | T3 | T4 NMPC |
-|---|---|---|---|---|
-| **Pendulum:** largest state tightening ω [%] | 5.6 | 5.6 | 15.9 ([26]) | 0 |
-| **Pendulum:** cost J_cl | 6270.02 | 6208.94 | 6277.60 | 6156.37 (violates constraints) |
-| **Pendulum:** total time per step, median [ms] | 17.42 | 30.06 | 120.07 | 10.88 |
-| **Robot:** obstacle enlargement [cm] | 4.28 | 4.28 | 9.55 ([32]) | 0 |
-| **Robot:** cost J_cl | 40.73 | 38.72 | 64.32 | 38.46 (collides) |
-| **Robot:** MPC time per step, median [ms] | 22.0 | 30.8 | 103.0 | 13.9 |
-
-See Tables III and IV of the paper for all values.
-
 ## Citation
+
+If you use this code, please cite:
 
 ```bibtex
 @misc{deJong2026tight,
-  author = {de Jong, Thomas O. and Lazar, Mircea},
-  title  = {A Tight Tube {MPC} Framework via Robust Control Contraction Metrics Without Online Geodesics},
-  year   = {2026},
-  note   = {arXiv preprint}
+  author        = {de Jong, Thomas O. and Lazar, Mircea},
+  title         = {A Tight Tube {MPC} Framework via Robust Control Contraction Metrics Without Online Geodesics},
+  year          = {2026},
+  eprint        = {2612.14738},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2612.14738}
 }
 ```
+
+## References
+
+Numbers in square brackets in the code comments refer to the reference list of the paper. The works that the code uses or builds on are:
+
+- [25] P. Zhao, A. Lakshmanan, K. Ackerman, A. Gahlawat, M. Pavone, and N. Hovakimyan, "Tube-certified trajectory tracking for nonlinear systems with robust control contraction metrics," *IEEE Robotics and Automation Letters*, vol. 7, no. 2, pp. 5528–5535, 2022. Code: [robust_ccm_tube](https://github.com/boranzhao/robust_ccm_tube).
+- [26] A. Sasfi, M. N. Zeilinger, and J. Köhler, "Robust adaptive MPC using control contraction metrics," *Automatica*, 2023.
+- [28] K. Leung and I. R. Manchester, "Nonlinear stabilization via control contraction metrics: A pseudospectral approach for computing geodesics," in *Proc. American Control Conference (ACC)*, 2017.
+- [32] Y. Higuchi and K. Sato, "Contraction-based model predictive control using bilinear Koopman realizations with proportional error bounds," arXiv:2609.34844, 2026.
+- [47] M. Eyüboğlu and M. Lazar, "sNMPC: A Matlab toolbox for computing stabilizing terminal costs and sets," *IFAC-PapersOnLine*, 2022. Code: [sNMPC](https://github.com/mlazar04/sNMPC).
+- [48] R. Strässer, M. Schaller, K. Worthmann, J. Berberich, and F. Allgöwer, "SafEDMD: A Koopman-based data-driven controller design framework for nonlinear dynamical systems," arXiv:2402.03145.
 
 ## Contact
 
